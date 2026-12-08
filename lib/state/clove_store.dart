@@ -895,19 +895,28 @@ class CloveStore extends ChangeNotifier {
   }
 
   void updateStoreSettings({
-    required String storeName,
-    required String tagline,
-    required String bannerTitle,
-    required String bannerSubtitle,
-    required String contactPhone,
-    required String operationalHours,
-  }) {
-    this.storeName = storeName;
-    this.tagline = tagline;
-    this.bannerTitle = bannerTitle;
-    this.bannerSubtitle = bannerSubtitle;
-    this.contactPhone = contactPhone;
-    this.operationalHours = operationalHours;
-    notifyListeners();
-  }
+  required String storeName,
+  required String tagline,
+  required String bannerTitle,
+  required String bannerSubtitle,
+  required String contactPhone,
+  required String operationalHours,
+}) {
+  this.storeName = storeName;
+  this.tagline = tagline;
+  this.bannerTitle = bannerTitle;
+  this.bannerSubtitle = bannerSubtitle;
+  this.contactPhone = contactPhone;
+  this.operationalHours = operationalHours;
+  notifyListeners();
+}
+
+String formatRupiah(num amount) {
+  final value = amount.toInt().toString();
+  final result = value.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (match) => '.',
+  );
+  return 'Rp$result';
+}
 }
