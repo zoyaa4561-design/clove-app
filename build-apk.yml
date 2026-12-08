@@ -1,0 +1,74 @@
+name: Build CLOVE Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build_apk:
+    name: Build Release APK (CLOVE)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Detect mobile directory & generate Android project
+        shell: bash
+        run: |
+          if [ -d "CLOVE/mobile" ]; then
+            MOBILE_DIR="CLOVE/mobile"
+          elif [ -d "mobile" ]; then
+            MOBILE_DIR="mobile"
+          else
+            MOBILE_DIR="."
+          fi
+          echo "MOBILE_DIR=$MOBILE_DIR" >> $GITHUB_ENV
+          cd "$MOBILE_DIR"
+          flutter create . --project-name clove_fashion --org com.clove.store
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Configure app name CLOVE & Internet permission
+        shell: bash
+        run: |
+          MANIFEST="$MOBILE_DIR/android/app/src/main/AndroidManifest.xml"
+          python3 - <<'PY'
+          import os, re
+          manifest_path = os.environ["MOBILE_DIR"] + "/android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              xml = f.read()
+          xml = re.sub(r'android:label="[^"]*"', 'android:label="CLOVE"', xml, count=1)
+          if "android.permission.INTERNET" not in xml:
+              xml = xml.replace("<application", '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          PY
+
+      - name: Build Android Release APK
+        shell: bash
+        run: |
+          cd "$MOBILE_DIR"
+          flutter build apk --release
+
+      - name: Upload CLOVE APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLOVE-Android-APK
+          path: ${{ env.MOBILE_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
